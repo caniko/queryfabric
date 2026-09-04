@@ -300,7 +300,7 @@ An extraction is complete only when all of these are true:
 - **Why required:** the documented repo-root validation command fails before
   project code, so contributors and CI cannot reproduce the successful
   isolated audit command.
-- **Upstream producer:** the canix/rs-harbor workflow that generated
+- **Upstream producer:** the canix/harbor-rs workflow that generated
   `/data/nvme0/can/canix/.cargo/config.toml`, plus QueryFabric's explicit
   toolchain policy in `flake.nix`.
 - **Regeneration workflow:** remove or regenerate the ancestor config so
@@ -309,7 +309,7 @@ An extraction is complete only when all of these are true:
   is insufficient because Cargo still merges nearer ancestor configuration.
   The concrete preferred canix change is to remove the tracked
   `.cargo/config.toml` and rely on its current
-  `nix develop .#configure`/rs-harbor dev shell to generate an ephemeral
+  `nix develop .#configure`/harbor-rs dev shell to generate an ephemeral
   nightly Cargo home. Validate canix in that shell before committing the
   removal. The one-time source change is:
 
@@ -318,7 +318,7 @@ An extraction is complete only when all of these are true:
   git rm .cargo/config.toml
   ```
 
-  After the ancestor is neutral, QueryFabric may add a pinned rs-harbor stable
+  After the ancestor is neutral, QueryFabric may add a pinned harbor-rs stable
   config/dev shell or an equivalent local stable config. The other explicit
   option is to align QueryFabric deliberately on nightly. Stable remains the
   recommendation because it matches the MSRV intent.

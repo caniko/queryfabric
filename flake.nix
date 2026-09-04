@@ -21,16 +21,18 @@
       url = "github:oxalica/rust-overlay";
       inputs.nixpkgs.follows = "nixpkgs";
     };
-    rs-harbor = {
-      url = "git+https://github.com/caniko/rs-harbor.git?ref=trunk&rev=05cc4f162b55fa904b687db1821e2463fa813e50";
+    harbor-rs = {
+      url = "git+https://github.com/caniko/harbor-rs.git?ref=trunk&rev=05cc4f162b55fa904b687db1821e2463fa813e50";
       inputs.nixpkgs.follows = "nixpkgs";
       inputs.crane.follows = "crane";
       inputs.rust-overlay.follows = "rust-overlay";
     };
-    tex-harbor = {
-      url = "git+https://codeberg.org/caniko/tex-harbor.git?ref=trunk";
+    rs-harbor.follows = "harbor-rs";
+    harbor-tex = {
+      url = "git+https://github.com/caniko/harbor-tex.git?ref=trunk";
       inputs.nixpkgs.follows = "nixpkgs";
     };
+    tex-harbor.follows = "harbor-tex";
     advisory-db = {
       url = "github:RustSec/advisory-db";
       flake = false;
@@ -47,8 +49,8 @@
       treefmt-nix,
       git-hooks,
       rust-overlay,
-      rs-harbor,
-      tex-harbor,
+      harbor-rs,
+      harbor-tex,
       advisory-db,
       ...
     }:
@@ -68,10 +70,10 @@
             overlays = [ (import rust-overlay) ];
           };
           lib = pkgs.lib;
-          toolchain = rs-harbor.lib.mkToolchain { inherit pkgs; toolchainProfile = "nightly"; };
+          toolchain = harbor-rs.lib.mkToolchain { inherit pkgs; toolchainProfile = "nightly"; };
           craneLib = toolchain.craneLib;
-          sccachePackage = rs-harbor.packages.${system}.sccache;
-          buildCache = rs-harbor.lib.mkBuildCachePolicy {
+          sccachePackage = harbor-rs.packages.${system}.sccache;
+          buildCache = harbor-rs.lib.mkBuildCachePolicy {
             inherit pkgs sccachePackage;
             buildPackageSet = pkgs.buildPackages;
             cacheRoot = null;
@@ -79,7 +81,7 @@
             namespaceGeneration = 5;
           };
           cacheRust = package: buildCache.withRustCache {inherit package;};
-          cross = rs-harbor.lib.mkCross {
+          cross = harbor-rs.lib.mkCross {
             inherit pkgs system;
             enableOsxcross = false;
           };
@@ -256,7 +258,7 @@
                 pathlib.Path(sys.argv[2]).write_text("structural accessibility gate passed\\n")
                 PY
               '';
-          crossPackageSet = rs-harbor.lib.mkCrossPackages (
+          crossPackageSet = harbor-rs.lib.mkCrossPackages (
             {
               inherit pkgs craneLib cross;
               commonArgs = queryfabricDemoArgs;
@@ -268,7 +270,7 @@
             }
             //
               lib.optionalAttrs
-                (builtins.hasAttr "toolchainArgs" (builtins.functionArgs rs-harbor.lib.mkCrossPackages))
+                (builtins.hasAttr "toolchainArgs" (builtins.functionArgs harbor-rs.lib.mkCrossPackages))
                 {
                   toolchainArgs = {
                     channel = "stable";
@@ -423,7 +425,7 @@
               pkgs.rustc
               pkgs.rustfmt
               pkgs.uv
-              (tex-harbor.lib.mkTexlive {
+              (harbor-tex.lib.mkTexlive {
                 inherit pkgs;
                 profile = "article";
               })

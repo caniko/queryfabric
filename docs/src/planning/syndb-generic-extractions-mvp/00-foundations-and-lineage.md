@@ -42,7 +42,7 @@ First remove or regenerate `/data/nvme0/can/canix/.cargo/config.toml` so its
 nightly-only profile and unstable settings are scoped to the projects that
 actually use them. Cargo merges ancestor configuration even when `CARGO_HOME`
 is isolated, so a child dev-shell config cannot neutralize this by itself. The
-upstream producer is the canix/rs-harbor workflow that wrote the ancestor file.
+upstream producer is the canix/harbor-rs workflow that wrote the ancestor file.
 The preferred upstream change removes the tracked parent file and relies on
 canix's current `nix develop .#configure` dev shell to install its nightly
 configuration into an ephemeral Cargo home.
@@ -54,7 +54,7 @@ cd /data/nvme0/can/canix
 git rm .cargo/config.toml
 ```
 
-After that repair, QueryFabric may add a pinned rs-harbor input, generate a
+After that repair, QueryFabric may add a pinned harbor-rs input, generate a
 stable `mkCargoConfig`, and use its `mkDevShell` isolation. If that dependency
 is not accepted, implement equivalent stable configuration in the existing
 `pkgs.mkShell`. Preserve the workspace's declared MSRV policy; do not switch to
@@ -230,7 +230,7 @@ the vendored topic lineage.
 
 Stop and report the missing-artifact contract if:
 
-- the canix/rs-harbor producer cannot regenerate or relocate the ancestor
+- the canix/harbor-rs producer cannot regenerate or relocate the ancestor
   Cargo config without breaking its intended nightly consumers;
 - the `anx-plot` upstream source or required revision cannot be identified;
 - the topic-only web behavior depends on code absent from canonical trunk; or
