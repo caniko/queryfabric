@@ -27,12 +27,10 @@
       inputs.crane.follows = "crane";
       inputs.rust-overlay.follows = "rust-overlay";
     };
-    rs-harbor.follows = "harbor-rs";
     harbor-tex = {
       url = "git+https://github.com/caniko/harbor-tex.git?ref=trunk";
       inputs.nixpkgs.follows = "nixpkgs";
     };
-    tex-harbor.follows = "harbor-tex";
     advisory-db = {
       url = "github:RustSec/advisory-db";
       flake = false;
