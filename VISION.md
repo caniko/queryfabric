@@ -74,14 +74,16 @@ The unreleased changelog is dominated by packaging and release plumbing:
 `queryfabric-release`, PyPI publishing and release orchestration workflows,
 mdBook narrative pages, and new supporting crates (runtime-k8s, seaorm-ext,
 types, worker, changelog). Backend work is attaching ClickHouse database
-selection to every endpoint and keeping Arrow/OpenDAL dependencies current. CI
-moved to self-hosted atlas runners with Nix tooling and audit/deny gates. The
-public-release gate in the evidence page — green full flake check, two clean
-footprint runs, and resolved RustSec exceptions — is the next milestone rather
-than a shipped state.
+selection to every select endpoint and keeping Arrow/OpenDAL dependencies
+current. CI moved to self-hosted atlas runners with Nix tooling and audit/deny
+gates. The public-release gate in the evidence page — a green full flake check,
+two clean footprint runs, a published manual accessibility review, signed tag
+and crates, and the combined site — is the next milestone rather than a shipped
+state.
 
 ## Place in the fleet
 
 Canix treats QueryFabric as a maintained project rather than a deployed
-service: it appears in the atlas maintenance sweep and as a Simit updater
-target, and it provides its own NixOS module for hosts that choose to run it.
+service: it appears in atlas maintenance and as a Simit updater target,
+currently disabled in atlas fleet policy pending migration from its Crow
+workflows, and it provides its own NixOS module for hosts that choose to run it.
