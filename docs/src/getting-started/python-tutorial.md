@@ -1,7 +1,6 @@
 # Tutorial: Python Bindings
 
-QueryFabric's Python bindings mirror the Rust facade: parse → bind → analyze
-→ emit. This tutorial shows the same pipeline from Python.
+QueryFabric's Python bindings mirror the Rust facade: parse → bind → analyze → emit.
 
 ## Setup
 
@@ -20,7 +19,7 @@ sql = "SELECT record_id, score FROM records WHERE score > $1 LIMIT 5"
 parsed = qf.parse_syql(sql)
 ```
 
-`parse_syql` accepts SyQL syntax. For standard SQL use `parse_sql`.
+Use `parse_syql` for SyQL and `parse_sql` for standard SQL.
 
 ## Step 2: Bind
 

@@ -1,23 +1,23 @@
 # Crate Catalog
 
-QueryFabric is composed of 35 crates. This page maps every crate so you know
-which one to reach for and which ones to ignore as a host author.
+This catalog lists all 42 QueryFabric workspace crates. Start with the facade
+if you're embedding the compiler.
 
 ## Facade (start here)
 
 | Crate | `cargo add` | Purpose |
 |-------|-------------|---------|
-| `queryfabric` | `queryfabric` | Re-exports the stable public API: `QueryCompiler`, `parse`, `bind_and_validate`, `analyze`, `emit`, `MemoryCatalog`, `ClickHouseAdapter`, `PostgresAdapter`. This is the only crate host code needs to `use`. |
+| `queryfabric` | `queryfabric` | Re-exports the stable public API: `QueryCompiler`, `parse`, `bind_and_validate`, `analyze`, `emit`, `MemoryCatalog`, `ClickHouseAdapter`, `PostgresAdapter`. Host code only needs to `use` this crate. |
 
 ## Compiler core
 
-Internal compiler pipeline crates. You rarely depend on these directly — the
-facade re-exports what you need.
+The facade re-exports what you need from these internal compiler crates.
+Direct dependencies are rarely necessary.
 
 | Crate | Purpose |
 |-------|---------|
 | `queryfabric-ir` | Backend-neutral IR types: `ParsedQuery`, `BoundQuery`, `BoundExpr`, `DataType`, `ResultSchema`, `ProvenanceReceipt`. |
-| `queryfabric-catalog` | Catalog and function registry traits + `MemoryCatalog` implementation. |
+| `queryfabric-catalog` | Catalog and function registry traits and the `MemoryCatalog` implementation. |
 | `queryfabric-opt` | Optimization passes (federation scatter-gather planning, metadata rewrite infrastructure). |
 
 ## Dialects
@@ -25,31 +25,31 @@ facade re-exports what you need.
 | Crate | Purpose |
 |-------|---------|
 | `queryfabric-dialect-sql` | Generic SQL parser (PostgreSQL-flavoured). |
-| `queryfabric-dialect-syql` | SyQL dialect parser — a curated SQL subset for scientific query APIs. |
+| `queryfabric-dialect-syql` | Parser for SyQL, a curated SQL subset for scientific query APIs. |
 
 ## Backend adapters
 
 | Crate | Purpose |
 |-------|---------|
 | `queryfabric-adapter-clickhouse` | ClickHouse backend: `ClickHouseAdapter`, `ClickHouseConfig`, `DynamicClient` (Arrow-native HTTP client with fallback retry), materialized-view aware SQL emission. |
-| `queryfabric-adapter-postgres` | PostgreSQL backend: `PostgresAdapter`, SQL emission for PostgreSQL dialect. |
+| `queryfabric-adapter-postgres` | `PostgresAdapter` emits PostgreSQL SQL. |
 
 ## Integration and deployment
 
 | Crate | Purpose |
 |-------|---------|
-| `queryfabric-python` | Python bindings via PyO3. Same parse → bind → analyze → emit flow from Python. |
+| `queryfabric-python` | PyO3 bindings for the same parse → bind → analyze → emit pipeline in Python. |
 | `queryfabric-leptos` | Leptos (Rust WASM) components for SyQL editor widgets. |
 | `queryfabric-dioxus` | Dioxus components for SyQL editor widgets, preserving the existing browser data contract. |
 | `queryfabric-web` | SyQL validation helpers and static JS assets for web UIs. |
-| `queryfabric-demo` | Runnable self-host demonstrator — portable queries + data sovereignty over Postgres and S3. |
+| `queryfabric-demo` | Runnable self-hosted demo of portable queries and data sovereignty over Postgres and S3. |
 
 ## Execution and runtime
 
 | Crate | Purpose |
 |-------|---------|
 | `queryfabric-runtime` | Traits for execution backends (`ExecutionRuntime`, `IsolatedExecutionDriver`, `RecordBatchStream`). |
-| `queryfabric-runtime-k8s` | Kubernetes `IsolatedExecutionDriver` — creates Jobs, streams Arrow Flight results, cleans up. |
+| `queryfabric-runtime-k8s` | Kubernetes `IsolatedExecutionDriver` that creates Jobs, streams Arrow Flight results, then cleans up. |
 | `queryfabric-worker` | One-shot Arrow Flight worker for isolated query execution. |
 | `queryfabric-job-queue` | Priority job queue backed by thespis actors with cancellation, recovery, and Axum API routes. |
 
@@ -90,6 +90,8 @@ facade re-exports what you need.
 | `queryfabric-cli-toolbelt` | Arrow Flight client, auth store, K8s helpers, ClickHouse connection args, subprocess runner. |
 | `queryfabric-cmd-runner` | Async subprocess runner with capture and tail truncation. MCP format helpers. |
 | `queryfabric-test-rig` | Docker/Podman test harness: start Postgres, ClickHouse, MinIO; probe ports; resolve registry auth. |
+| `queryfabric-changelog` | Extracts changes from Git diffs and generates changelogs (unpublished). |
+| `queryfabric-release` | Workspace release tooling: check, publish, and tag (unpublished). |
 
 ## Utility crates
 
@@ -103,11 +105,10 @@ facade re-exports what you need.
 
 ## What to ignore as a host author
 
-Most of these crates are internal compiler plumbing or infrastructure for the
-demo/deployment side of the project. A host author only needs to depend on
-`queryfabric` (the facade crate) and, optionally, the adapter crate for the
-backend they target (e.g. `queryfabric-adapter-clickhouse`).
+Most crates are compiler internals or demo/deployment infrastructure. To embed
+the compiler, depend on the `queryfabric` facade and, optionally, your backend's
+adapter crate (e.g. `queryfabric-adapter-clickhouse`).
 
-The remaining crates (`queryfabric-cluster`, `queryfabric-job-queue`,
-`queryfabric-provenance`, etc.) are only needed when you're deploying the
-QueryFabric self-hosted stack, not when embedding the compiler.
+Crates such as `queryfabric-cluster`, `queryfabric-job-queue`, and
+`queryfabric-provenance` are for deploying the self-hosted stack, not embedding
+the compiler.

@@ -1,21 +1,19 @@
 # Contributing
 
-Thank you for considering a contribution to QueryFabric. This guide covers the
-development workflow, design principles, and review expectations.
-
 ## Design Principles
 
-QueryFabric is kept intentionally neutral:
+Keep QueryFabric host- and backend-neutral:
 
 - **Host code stays out of core.** Routing, auth, execution, and
   product-specific metadata resolution belong outside the `queryfabric-*`
-  crates. The host boundary is the point of the project.
+  crates.
 - **Backend code goes in adapter crates.** ClickHouse-specific logic lives in
   `queryfabric-adapter-clickhouse`, not in the facade or IR crates.
-- **Generic examples in the facade crate.** Host-specific examples go under
-  `examples/host/` — they are not part of the public promise.
-- **Prefer traits over feature flags.** A new capability should be a trait that
-  hosts can implement, not a Cargo feature that gates conditional compilation.
+- **Keep facade examples generic.** Put host-specific examples under
+  `examples/host/`; they carry no public guarantees.
+- **Prefer traits over feature flags.** For new host capabilities, prefer a
+  trait hosts can implement over Cargo features that gate conditional
+  compilation.
 
 ## Development Setup
 
@@ -25,11 +23,9 @@ QueryFabric is kept intentionally neutral:
 nix develop
 ```
 
-This provides the exact toolchain, `cargo-fuzz`, and all system dependencies.
+The shell provides the exact toolchain, `cargo-fuzz`, and all system dependencies.
 
 ### Without Nix
-
-You need:
 
 - Rust 1.94+ (check `rust-version` in `Cargo.toml`)
 - A running ClickHouse or PostgreSQL instance for integration tests (optional)
@@ -40,14 +36,13 @@ cargo test --workspace --all-targets --exclude queryfabric-python
 cargo test -p queryfabric-python --locked
 ```
 
-`nix flake check` is the canonical repository gate. In addition to the stable
-workspace and NixOS VM checks, it exposes focused `bundle-schema`,
-`crossLanguage`, `msrv`, `audit`, `deny`, and `accessibility` checks. The
-`crossLanguage` gate verifies the published RFC 8785/BLAKE3 vector with an
-independent Python implementation. The MSRV gate compiles the full workspace
-with Rust 1.94; runtime test execution remains in the stable gate.
-Run `nix develop -c reuse lint` as the release metadata gate; it must pass
-before adding a new source or documentation artifact.
+`nix flake check` is the canonical gate: stable workspace and NixOS VM checks
+plus `bundle-schema`, `crossLanguage`, `msrv`, `audit`, `deny`, and
+`accessibility`. The `crossLanguage` check verifies the published RFC
+8785/BLAKE3 vector with an independent Python implementation. The MSRV gate
+compiles the full workspace with Rust 1.94; the stable gate runs the runtime
+tests. The release metadata gate, `nix develop -c reuse lint`, must pass
+before you add a source or documentation artifact.
 
 ## Running Tests
 
@@ -105,13 +100,13 @@ crates/
                               # types, etc.)
 ```
 
-See the [Crate Catalog](../integration/crate-catalog.md) for the full list.
+The [Crate Catalog](../integration/crate-catalog.md) lists every crate.
 
 ## Pull Request Workflow
 
-1. **Open an issue first** for non-trivial changes. This avoids wasted work if
-   the change conflicts with the project direction.
-2. **Keep commits atomic.** Each commit should be a single logical change.
+1. **Open an issue first** for non-trivial changes to check that they fit the
+   project direction.
+2. **Keep commits atomic:** one logical change per commit.
    Prefer `git commit --amend` over fixup commits during review.
 3. **Run the full test suite** before pushing:
    ```bash
@@ -135,15 +130,13 @@ tagging, and publish order planning:
    versions, promotes CHANGELOG, commits, and creates a signed tag.
 4. Push the tag with `git push --follow-tags` — CI publishes crates.
 
-The release is driven by the current maintainer. External contributors do not
-need to worry about this step.
+The current maintainer handles releases; external contributors can skip this.
 
 ## Code Review
 
 Reviewers check for:
 
-- **Neutrality.** Does the change introduce host-specific logic into a generic
-  crate?
+- **Neutrality.** Does any host-specific logic enter a generic crate?
 - **Composability.** Is the new API a trait, not a flag?
 - **Test coverage.** Are there tests for the new behaviour?
 - **Documentation.** Are public items documented with examples?
@@ -152,5 +145,4 @@ Reviewers check for:
 
 Use the [Codeberg issue tracker](https://codeberg.org/caniko/queryfabric/issues)
 for public design questions, bug reports, and contribution proposals. The
-project does not currently advertise a separate community chat or discussion
-channel.
+project does not currently advertise a separate chat or discussion channel.

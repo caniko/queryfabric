@@ -2,14 +2,14 @@
 
 ## Goal
 
-Build a self-contained QueryFabric-owned isolated execution path with one
+Build a self-contained, QueryFabric-owned isolated execution path: one
 versioned worker protocol, a real worker artifact, generic Kubernetes
 configuration, and a non-ignored end-to-end test.
 
-This is a post-MVP extension and depends on the graduated Flight contract.
-It is outside the default Fediversity application scope. Scheduling,
-placement, Kubernetes lifecycle, and worker distribution overlap existing
-ecosystem work and need a separate integration/R&D case.
+This post-MVP extension depends on the graduated Flight contract and falls
+outside the default Fediversity application scope. Scheduling, placement,
+Kubernetes lifecycle, and worker distribution overlap existing ecosystem work
+and need a separate integration/R&D case.
 
 ## Starting Gaps
 

@@ -1,9 +1,8 @@
 # QueryFabric Roadmap
 
 QueryFabric combines a portable analytical query compiler with a bounded
-data-portability layer for self-hosted services. This roadmap separates
-delivered repository evidence from future research; it is not a funding or
-release claim.
+data-portability layer for self-hosted services. The roadmap distinguishes
+repository evidence from future research and claims neither funding nor release.
 
 ## Delivered baseline
 
@@ -20,10 +19,10 @@ The current `0.2.0` workspace implements and tests:
 - structural accessibility, MSRV, RustSec, dependency-policy, schema-vector,
   fuzz-build, Python-binding, and documentation checks.
 
-These are repository results, not evidence of a public crate release, a
-production federation deployment, or adoption by an external operator. The
-[reviewer evidence matrix](docs/src/project/evidence.md) gives the exact proof
-commands and limitations.
+These repository results do not prove a public crate release, production
+federation, or external operator adoption. The
+[reviewer evidence matrix](docs/src/project/evidence.md) lists the exact proof
+commands and limits.
 
 ## Release-readiness work
 
@@ -40,9 +39,8 @@ Before the first public release:
 
 ## Candidate funded R&D
 
-The following is proposed work. Effort, cost, schedule, and eligibility must be
-re-estimated from the final work breakdown; already delivered baseline work is
-not part of the future scope.
+The proposed work excludes the delivered baseline. Re-estimate effort, cost,
+schedule, and eligibility from the final work breakdown.
 
 ### WP1: versioned migration sets and typed schema rebinding
 
