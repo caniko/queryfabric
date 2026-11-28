@@ -1,8 +1,8 @@
 # Reviewer Evidence
 
-This page distinguishes what the current repository proves from what remains a
-release, deployment, research, or adoption claim. QueryFabric is pre-release;
-the commands below are the acceptance authority until public artifacts exist.
+QueryFabric is pre-release. The commands below are the acceptance authority
+until public artifacts exist; they separate repository proof from release,
+deployment, research, or adoption claims.
 
 ## Implemented proof
 
@@ -15,18 +15,29 @@ the commands below are the acceptance authority until public artifacts exist.
 | Metadata-derived publication tier | `nix develop -c scripts/release.sh plan` | A ten-crate plan; no crates.io publication, tag, or Codeberg release claimed |
 | Documentation and combined site | `nix build .#docs .#site --no-link` | Locally reproducible artifacts; a public Pages deployment must be checked separately |
 
-The migration VM uses independent alpha and beta PostgreSQL and Garage
-endpoints. It exercises export, scoped operator transfer, target dry-run,
-apply, replay, service restart, query-after-restart, tampered-artifact
-rejection, transaction rollback, staging cleanup, and a subsequent successful
-retry. The detailed implementation record is in
-[MVP implementation status](../planning/syndb-generic-extractions-mvp/implementation-status.md).
+The migration VM exercises the MVP host-to-host flow using independent alpha
+and beta PostgreSQL and Garage endpoints. It covers export, scoped operator
+transfer, target dry-run, apply, replay, service restart, query-after-restart,
+tampered-artifact rejection, transaction rollback, staging cleanup, and a
+subsequent successful retry after rollback and staging cleanup.
+
+- Demonstrator mutation/import routes require verified PASETO bearer
+  credentials and the appropriate roles. The NixOS module loads the
+  validation secret through `LoadCredential`. The migration VM exercises
+  distinct database roles for migrations, read-only queries, and narrow
+  import writes.
+- `checks.module` verifies that two named NixOS instances retain the service
+  hardening defaults and independent topology.
+- `queryfabric-python` enables PyO3's `extension-module` through a feature
+  reserved for maturin, so its Rust unit tests run in the standard dev shell.
 
 ## Current limitations
 
 - The importer accepts one artifact and requires the target relation schema to
   match exactly. Multi-resource migration sets, column mapping, and safe typed
   conversion are future R&D.
+- Import authorization uses a demonstrator-local PASETO secret and role
+  mapping. Production IdP/session integration remains open.
 - The demonstrator announces federation identity, while the hub and node actors
   are library substrate and are not wired into the HTTP demo. Hub failover, NAT
   traversal, and conflict-safe schema synchronization are not implemented.
@@ -34,17 +45,18 @@ retry. The detailed implementation record is in
   PostgreSQL, S3 storage, DNS, a reverse proxy, TLS certificates, or a production
   identity provider.
 - No Docker/Podman image or `oci-image` flake output is published.
-- The structural accessibility check is automated; a manual WCAG review has not
+- The structural accessibility check is automated. No manual WCAG review has
   been completed, so no conformance level is claimed.
-- RustSec currently has explicit, documented upstream dependency exceptions.
-  They are tracked in `.cargo/audit.toml`, not treated as resolved findings.
-- Project maintenance is currently single-maintainer. No external operator,
-  hosting-provider adoption, or Fediversity endorsement is claimed.
+- `.cargo/audit.toml` records explicit upstream RustSec exceptions for
+  hickory/libp2p, quick-xml, and rmcp. These are neither silent waivers nor
+  resolved findings.
+- The project has one maintainer and claims no external operator,
+  hosting-provider adoption, or Fediversity endorsement.
 
 ## Public-artifact gate
 
-A first public-release claim requires all of the following to resolve against
-the same reviewed revision:
+For the first public-release claim, verify all of the following against the
+same reviewed revision:
 
 1. a clean candidate and green full flake check;
 2. two clean footprint runs under a tolerance chosen before measurement;

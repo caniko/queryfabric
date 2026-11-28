@@ -1,7 +1,6 @@
 # Tutorial: Your First Query
 
-This tutorial walks through the four stages of the QueryFabric pipeline:
-parse, bind, analyze, emit.
+The QueryFabric pipeline has four stages: parse, bind, analyze, emit.
 
 ## Setup
 
@@ -26,12 +25,12 @@ let sql = "SELECT record_id, score FROM records WHERE score > $1 LIMIT 5";
 let parsed = compiler.parse(&GenericSqlDialect, sql)?;
 ```
 
-`ParsedQuery` holds the syntax tree and source spans. At this point, names
-are still unresolved — we haven't checked if `records` or `score` exist.
+`ParsedQuery` holds the syntax tree and source spans. Parsing leaves names
+unresolved: it doesn't check whether `records` or `score` exist.
 
 ## Step 2: Bind
 
-Build a catalog that describes your schema:
+Describe your schema in a catalog:
 
 ```rust,ignore
 let mut catalog = MemoryCatalog::default();
@@ -58,7 +57,7 @@ catalog.register_relation(RelationSchema {
 });
 ```
 
-Now bind:
+Bind the query with the catalog and parameter values:
 
 ```rust,ignore
 let mut params = QueryParameters::default();
@@ -66,8 +65,8 @@ params.insert_positional(1, queryfabric::ParameterValue::Float64("100.0".into())
 let bound = bind_and_validate_query(&parsed, &catalog, &params)?;
 ```
 
-If the query references a table or column that doesn't exist in the catalog,
-binding fails with a structured diagnostic explaining what's wrong.
+Binding fails with a structured diagnostic if a referenced table or column
+is missing from the catalog.
 
 ## Step 3: Analyze
 
@@ -79,11 +78,8 @@ for diagnostic in &analysis.diagnostics {
 }
 ```
 
-The analysis checks:
-
-- Does ClickHouse support every feature this query uses?
-- Are there any advisory notes (e.g., materialized view wrapping)?
-- What result schema would the query produce?
+Analysis checks ClickHouse support for every feature the query uses, reports
+advisories such as materialized view wrapping, and describes the result schema.
 
 ## Step 4: Emit
 
@@ -98,8 +94,8 @@ for field in sql.result_schema.fields() {
 }
 ```
 
-The emitted SQL is backend-specific. The same `BoundQuery` can be emitted for
-PostgreSQL by passing `&PostgresAdapter`.
+SQL emission is backend-specific. Pass `&PostgresAdapter` to emit the same
+`BoundQuery` for PostgreSQL.
 
 ## Full example
 
@@ -135,9 +131,9 @@ fn main() -> Result<(), queryfabric::QueryFabricError> {
 
 ## What's next
 
-- Run the [multi-backend example] to see one query emitted for two backends.
-- Read the [host integration guide] to embed QueryFabric into your application.
-- Try the [Python bindings tutorial] for a Python-based workflow.
+- Run the [multi-backend example] to emit one query for two backends.
+- Embed QueryFabric in your application with the [host integration guide].
+- Run the pipeline in Python with the [Python bindings tutorial].
 
 [multi-backend example]: ../backends/clickhouse-and-postgres.md
 [host integration guide]: ../integration/host-integration.md

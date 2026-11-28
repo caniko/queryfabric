@@ -1,16 +1,14 @@
 # CLI and Test Tooling
 
-QueryFabric ships several utility crates that are useful both inside the
-workspace and for external host projects.
+Use these utilities in the QueryFabric workspace or in external host projects.
 
 ## queryfabric-cli-toolbelt
 
-Reusable CLI utilities that don't depend on any specific QueryFabric backend.
-The default `fancy` feature enables miette's graphical report rendering; a
-service that only links the library parts can turn it off with
-`default-features = false`.
+These CLI utilities don't depend on a specific QueryFabric backend. The default
+`fancy` feature enables graphical reports in miette. Library-only consumers can
+disable it with `default-features = false`.
 
-- **`flight`**: Arrow Flight client for `do_get` operations (feature-gated).
+- **`flight`**: Feature-gated Arrow Flight client for `do_get`.
 - **`auth`**: Auth token storage (`AuthStore`, `load_auth`, `save_auth`) with
   configurable app name and env prefix.
 - **`clickhouse`**: ClickHouse connection args with env-based configuration.
@@ -45,7 +43,7 @@ let result = run_cmd("cargo", &["check"]).await?;
 println!("{}", result.output);  // last 200 lines
 ```
 
-With the `mcp` feature, results can be formatted as MCP `CallToolResult`:
+Enable `mcp` to format results as MCP `CallToolResult`:
 
 ```rust,ignore
 use queryfabric_cmd_runner::mcp::format_result;
@@ -64,8 +62,8 @@ use queryfabric_test_rig::{
 };
 ```
 
-Pre-built service definitions (`PostgresService`, `ClickHouseService`,
-`MinioService`) are available through the `TestRigBuilder`.
+`TestRigBuilder` provides ready-made definitions for `PostgresService`,
+`ClickHouseService`, and `MinioService`.
 
 ### Port probing
 
