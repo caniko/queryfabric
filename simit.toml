@@ -5,6 +5,7 @@ with_audit = true
 with_deny = true
 with_docs = true
 with_pypi_publish = true
+maturin_project_dir = "packages/queryfabric"
 runtime = "nix"
 with_nextest = true
 provider = "actions"
