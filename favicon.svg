@@ -1,0 +1,7 @@
+<svg xmlns="http://www.w3.org/2000/svg" width="64" height="64" viewBox="0 0 64 64" role="img" aria-label="queryfabric">
+  <rect width="64" height="64" rx="14" fill="#182443"/>
+  <path fill="#86AFFF" d="M19 8h8v48h-8zm18 0h8v48h-8z"/>
+  <path fill="#92F2D2" d="M8 18h48v10H8zm0 18h48v10H8z"/>
+  <path fill="#86AFFF" d="M37 16h8v14h-8zM19 34h8v14h-8z"/>
+  <path fill="#182443" d="M33 18h4v10h-4zm12 0h4v10h-4zM15 36h4v10h-4zm12 0h4v10h-4z"/>
+</svg>
