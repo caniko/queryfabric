@@ -1,10 +1,9 @@
 # Release Process
 
-Releases use `simit` as the authority for the publishable crate set, dependency
-order, version bumps, changelog management, and tagging. CI (`simit init ci`)
-runs per-crate gates on every push. QueryFabric is currently pre-release: this
-document describes the intended procedure but does not claim that crates, a
-signed tag, or a Codeberg release already exist.
+`simit` governs which crates to publish, dependency order, version bumps,
+changelogs, and tagging. CI (`simit init ci`) runs per-crate gates on every
+push. QueryFabric is pre-release: this procedure does not claim published
+crates, a signed tag, or a Codeberg release.
 
 ## Release Flow
 
@@ -25,7 +24,7 @@ signed tag, or a Codeberg release already exist.
    scripts/release.sh plan
    ```
 
-4. Bump versions, commit, and tag with a single command:
+4. Bump versions, commit, and tag in one command:
 
    ```bash
    simit release patch --workspace -m "Prepare release v0.2.1"
@@ -55,18 +54,18 @@ signed tag, or a Codeberg release already exist.
 
 ## Staged Publish Constraint
 
-The workspace cannot promise a single "dry-run all crates" path before
-publication. Dependent crates such as `queryfabric` cannot dry-run or publish
-cleanly until earlier crates are visible on crates.io for the same version.
+There is no guaranteed prepublication dry run for all crates. Dependent crates
+such as `queryfabric` cannot dry-run or publish cleanly until earlier crates
+are visible on crates.io at the same version.
 
 `simit release plan --workspace` is the sole source of the dependency order.
 `scripts/release.sh` reads its JSON output at runtime and refuses unknown crate
-names; it deliberately keeps no second hard-coded list.
+names. It keeps no second hard-coded list.
 
 ## What `check` Runs
 
-`scripts/release.sh check` runs the non-publishing release gate from the repo
-root:
+From the repo root, `scripts/release.sh check` runs these gates without
+publishing:
 
 1. `cargo fmt --all --check`
 2. `cargo fmt --manifest-path fuzz/Cargo.toml --all --check`
@@ -85,16 +84,16 @@ Manual release review should also verify:
 
 ## Publishing Order
 
-Do not copy a numbered crate list into release documentation. Resolve and
-review it from Cargo metadata through either command:
+Do not copy a numbered crate list into release documentation. Use either
+command to resolve the list from Cargo metadata and review it:
 
 ```bash
 simit release plan --workspace
 scripts/release.sh plan
 ```
 
-For the current `0.2.0` workspace both commands must report exactly ten
-publishable crates. Validate that fact before creating a release candidate:
+For the current `0.2.0` workspace, both commands must report exactly ten
+publishable crates. Verify the count before creating a release candidate:
 
 ```bash
 test "$(simit release plan --workspace --json | jq 'length')" -eq 10

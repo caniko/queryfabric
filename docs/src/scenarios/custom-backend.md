@@ -1,11 +1,9 @@
 # Scenario: Build a Custom Backend Adapter
 
-**Who this is for:** You run a query engine that is not ClickHouse or
-PostgreSQL — DuckDB, Druid, BigQuery, or a custom in-memory store. You want
-QueryFabric to emit SQL (or another artifact) for it.
-
-**What you'll end up with:** A `BackendAdapter` implementation that plugs into
-the standard QueryFabric pipeline: parse → bind → analyze → **your emit**.
+For engines other than ClickHouse or PostgreSQL (such as DuckDB, Druid,
+BigQuery, or a custom in-memory store), implement `BackendAdapter` to emit SQL
+or another artifact. Your adapter plugs into the standard QueryFabric pipeline:
+parse → bind → analyze → **your emit**.
 
 ## The adapter trait
 
@@ -89,8 +87,8 @@ let artifact = compiler.emit(&bound, &DuckDbAdapter, &catalog)?;
 
 ## Adding backend-specific function mappings
 
-If your backend uses different function names (e.g. `LEN` instead of
-`LENGTH`), register them in the catalog:
+Register alternate backend function names in the catalog, such as `LEN` for
+`LENGTH`:
 
 ```rust,ignore
 catalog.register_function(FunctionSignature {
@@ -117,6 +115,6 @@ catalog.register_function(FunctionSignature {
 - Capability analysis
 - Provenance receipts
 - Parameter validation
-- The optimization pipeline (federation planning, etc.)
+- Optimization pipeline, including federation planning
 
-You only write the backend-specific analysis and emission.
+Write only the backend-specific analysis and emission.

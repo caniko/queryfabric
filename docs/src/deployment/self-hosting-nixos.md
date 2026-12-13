@@ -1,10 +1,11 @@
 # Self-hosting on NixOS
 
-QueryFabric ships a NixOS module and a demonstrator service so a single
-host can run a portable query API with the full data-sovereignty surface —
-export bundles, GDPR access/erase, DOI minting — backed by Postgres and any
-S3-compatible object store (Garage, MinIO, AWS S3). Mutation and import routes
-require a host-issued PASETO bearer credential.
+Run the portable query API and data-sovereignty surface (export bundles, GDPR
+access/erase, and DOI minting) on one host with QueryFabric's NixOS module and
+demonstrator. The service uses Postgres for dataset and import state, and an
+optional S3-compatible object store (Garage, MinIO, AWS S3) for durable export
+bundles (defaulting to non-durable in-memory storage and offline DOI minting).
+Mutation and import routes require a host-issued PASETO bearer credential.
 
 ## Quick start
 
@@ -26,8 +27,7 @@ Add the flake input and import the module:
 }
 ```
 
-Then enable the service. The legacy shorthand keeps the original
-single-instance shape:
+Enable one instance using the legacy single-instance shorthand:
 
 ```nix
 {config, ...}: {
@@ -63,9 +63,8 @@ single-instance shape:
 }
 ```
 
-For multi-tenant hosts, use the instance API instead. Each instance gets
-its own service unit, runtime state directory, credentials, port, and
-federation identity:
+On multi-tenant hosts, use the instance API. Each instance has its own service
+unit, runtime state directory, credentials, port, and federation identity:
 
 ```nix
 {config, ...}: {
@@ -112,12 +111,11 @@ federation identity:
 at-least-32-random-bytes-from-the-host-secret-manager
 ```
 
-You can mix the new API with the legacy shorthand only if you do not also
-define `services.queryfabric.instances.default`. The old top-level options
-still map to a virtual default instance, and the module rejects a config
-that defines both surfaces at once.
+Legacy top-level options map to a virtual default instance. You can mix the
+legacy shorthand and instance API, but the module rejects legacy options
+alongside an explicit `services.queryfabric.instances.default`.
 
-The secret files referenced above follow the same pattern per instance:
+Use the same secret-file formats for each instance:
 
 ```text
 # /run/secrets/queryfabric-db-url
@@ -130,16 +128,15 @@ QFDEMO_STORE_ACCESS_KEY=CHANGE-ME
 QFDEMO_STORE_SECRET_KEY=CHANGE-ME
 ```
 
-Provision them with your secret manager of choice (agenix, sops-nix, or
-plain root-owned files with mode `0600`). The module hands them to the
-service through `LoadCredential`, so they are readable only by the service
-at runtime and never enter the Nix store.
+Use agenix, sops-nix, another secret manager, or root-owned files with mode
+`0600`. The module passes the secrets through `LoadCredential`: only the
+service can read them at runtime, and they never enter the Nix store.
 
 ## What you get
 
-Once the unit is up (`systemctl status queryfabric` for the legacy path or
-`systemctl status queryfabric-alpha` for a named instance), the service
-seeds a generic urban air-quality dataset and exposes:
+On startup, the service seeds a generic urban air-quality dataset and exposes
+the endpoints below. Check the unit with `systemctl status queryfabric` for
+the legacy path or `systemctl status queryfabric-alpha` for a named instance.
 
 | Endpoint | Purpose |
 |---|---|
@@ -164,8 +161,8 @@ $ curl -s -X POST http://127.0.0.1:8780/query \
     -d '{"sql": "SELECT city, avg(pm25) FROM readings JOIN stations ON readings.station_id = stations.station_id GROUP BY city"}'
 ```
 
-Replace `$QF_TOKEN` in mutation/import requests with a valid bearer token
-issued by the host identity service:
+For mutation/import requests, replace `$QF_TOKEN` with a valid bearer token
+from the host identity service:
 
 ```console
 $ curl -s -X POST http://127.0.0.1:8780/resources/lis-baixa/export \
@@ -174,8 +171,8 @@ $ curl -s -X POST http://127.0.0.1:8780/resources/lis-baixa/export \
 
 ## Module options
 
-All options live under `services.queryfabric`. The same per-instance option
-set is available under `services.queryfabric.instances.<name>`:
+Options live under `services.queryfabric`. Find the same per-instance options
+under `services.queryfabric.instances.<name>`:
 
 | Option | Default | Description |
 |---|---|---|
@@ -200,21 +197,20 @@ set is available under `services.queryfabric.instances.<name>`:
 | `federation.flightPort` | `50051` | announced Arrow Flight port |
 | `openFirewall` | `false` | open the HTTP port |
 
-Named instances default to enabled; set `enable = false` to stage one
-without starting it.
+Named instances are enabled by default. Set `enable = false` to stage an
+instance without starting it.
 
 Namespacing rules:
 
 - `services.queryfabric.instances.<name>` creates `queryfabric-<name>.service`.
 - Each instance gets `StateDirectory=queryfabric-<name>`.
-- `database.urlFile` and `store.credentialsFile` are passed through
-  per-unit `LoadCredential` entries, so the credentials stay out of the Nix
-  store.
+- Per-unit `LoadCredential` entries keep credentials from `database.urlFile`
+  and `store.credentialsFile` out of the Nix store.
 - `listenAddress`, `port`, `federation.flightPort`, and
   `federation.nodeName` must be unique across enabled instances when the
   corresponding features are enabled.
-- `openFirewall` adds the instance port to the host firewall; multiple
-  instances are aggregated.
+- `openFirewall` adds the instance port to the host firewall; the module
+  combines ports from multiple instances.
 
 ## Security posture
 
@@ -232,13 +228,12 @@ Namespacing rules:
 
 ## Testing the stack
 
-The repository carries the full VM test:
+Run the full VM test:
 
 ```console
 $ nix build .#checks.x86_64-linux.selfhost
 ```
 
-It boots a NixOS VM with Postgres, Garage, and the module, then drives a
-portable query, an authenticated export/import round-trip through Garage, the
-GDPR access/erase flow, DOI minting, stale-plan rejection, and the
-secret-hygiene assertion.
+The test boots a NixOS VM with Postgres, Garage, and the module, then checks a
+portable query, an authenticated export/import round-trip through Garage,
+GDPR access/erase, DOI minting, stale-plan rejection, and secret hygiene.

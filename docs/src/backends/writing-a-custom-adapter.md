@@ -1,7 +1,6 @@
 # Writing a Custom Adapter
 
-Every backend adapter implements `BackendAdapter`. This page walks through the
-three methods you need to implement.
+Every backend adapter implements `BackendAdapter`.
 
 ## The trait
 
@@ -16,8 +15,7 @@ pub trait BackendAdapter: Send + Sync {
 
 ## 1. `name()` — backend identifier
 
-Return a short string that identifies your backend. This appears in
-diagnostics and provenance receipts.
+Return a short backend identifier for diagnostics and provenance receipts.
 
 ```rust,ignore
 fn name(&self) -> &'static str { "duckdb" }
@@ -25,8 +23,8 @@ fn name(&self) -> &'static str { "duckdb" }
 
 ## 2. `capabilities()` — what your backend supports
 
-List the `BackendFeature` values your backend can handle. Unsupported features
-produce diagnostics during analysis.
+List the `BackendFeature` values your backend supports. Analysis reports
+unsupported features.
 
 ```rust,ignore
 fn capabilities(&self) -> CapabilitySet {
@@ -54,8 +52,8 @@ fn capabilities(&self) -> CapabilitySet {
 
 ## 3. `analyze()` — check support and return diagnostics
 
-Use the `analyze_backend_support` helper to run the standard capability check,
-then add backend-specific diagnostics:
+Run the standard capability check with `analyze_backend_support`, then add
+backend-specific diagnostics:
 
 ```rust,ignore
 fn analyze(&self, query: &BoundQuery, catalog: &dyn Catalog) -> BackendAnalysis {
@@ -80,7 +78,7 @@ fn analyze(&self, query: &BoundQuery, catalog: &dyn Catalog) -> BackendAnalysis 
 
 ## 4. `emit()` — produce backend-specific SQL
 
-The simplest path uses `emit_sql_artifact` with `SqlBackend::Other`:
+The simplest way to emit SQL is `emit_sql_artifact` with `SqlBackend::Other`:
 
 ```rust,ignore
 fn emit(&self, query: &BoundQuery, catalog: &dyn Catalog) -> Result<EmitArtifact> {
@@ -88,12 +86,12 @@ fn emit(&self, query: &BoundQuery, catalog: &dyn Catalog) -> Result<EmitArtifact
 }
 ```
 
-This reuses the generic SQL emitter which handles `SELECT`, `FROM`, `WHERE`,
+The generic SQL emitter handles `SELECT`, `FROM`, `WHERE`,
 `GROUP BY`, `JOIN`, `CTE`, `UNION ALL`, window functions, scalar and aggregate
 functions, and typed parameters.
 
-If you need backend-specific SQL rendering (different function names,
-different type casts), walk the `BoundQuery` AST directly:
+For backend-specific SQL, such as different function names or type casts,
+walk the `BoundQuery` AST directly:
 
 ```rust,ignore
 fn emit(&self, query: &BoundQuery, catalog: &dyn Catalog) -> Result<EmitArtifact> {
@@ -122,5 +120,5 @@ fn test_my_adapter_emits_valid_sql() {
 
 ## Full example
 
-See the [Custom Backend scenario](../scenarios/custom-backend.md) for a
-complete, runnable example with DuckDB.
+The [Custom Backend scenario](../scenarios/custom-backend.md) has a complete,
+runnable DuckDB example.

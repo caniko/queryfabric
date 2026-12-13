@@ -1,18 +1,14 @@
 # Scenario: Embed QueryFabric in a Python Application
 
-**Who this is for:** You run a Python-based scientific data platform (Django,
-FastAPI, Flask) and your users write queries against a catalog of tables. You
-want to validate, analyze, and emit backend SQL before execution.
-
-**What you'll end up with:** A Python endpoint that parses a user's SyQL query,
-binds it against your catalog, analyzes it against ClickHouse, and returns
-either a diagnostic or the emitted SQL — all through the `queryfabric` Python
-package.
+Use `queryfabric` in a Python scientific data platform (Django, FastAPI, or
+Flask) to compile users' SyQL queries to SQL before execution. The endpoint
+parses the query, binds and validates it against your table catalog, then
+analyzes it for ClickHouse and returns a diagnostic or the emitted backend SQL.
 
 ## Prerequisites
 
 - Python 3.10+
-- `queryfabric` Python package installed (via `pip` or `uv`)
+- `queryfabric` Python package installed via `pip` or `uv`
 
 ## Step 1: Install
 
@@ -24,8 +20,8 @@ uv add queryfabric
 
 ## Step 2: Build your catalog
 
-The catalog tells QueryFabric what tables and columns exist. Build it from your
-own schema metadata:
+Build the catalog from your schema metadata so QueryFabric knows which tables
+and columns exist:
 
 ```python
 import queryfabric as qf
@@ -99,6 +95,6 @@ curl -X POST http://localhost:8000/query/compile \
 ## Key points
 
 - The Python bindings mirror the Rust facade: parse → bind → analyze → emit.
-- Catalog construction from your own schema is the main integration effort.
+- Building the catalog from your schema is the main integration task.
 - The same code works for ClickHouse and PostgreSQL backends — pass
   `"postgres"` instead of `"clickhouse"` to `qf.analyze()`.

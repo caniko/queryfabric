@@ -1,19 +1,17 @@
 # Scenario: Deploy a Self-Hosted Instance
 
-**Who this is for:** You want to run the QueryFabric demonstrator on a NixOS
-host with your own PostgreSQL database and, for durable export bundles, your
-own S3-compatible object store.
+Run the QueryFabric demonstrator on NixOS with your own PostgreSQL database
+and, for durable export bundles, your own S3-compatible object store.
 
-**What you will end up with:** One `queryfabric-demo` systemd service listening
-on a host-managed address and port. It serves a small static landing page and
-the JSON HTTP routes implemented by the demonstrator. It does not provide a
-SyQL editor, arbitrary table registration, or a generic ingestion API.
+One `queryfabric-demo` systemd service listens on a host-managed address and
+port. It serves a small static landing page and the demo's JSON HTTP routes.
+It has no SyQL editor, arbitrary table registration, or generic ingestion API.
 
 ## Current deployment boundary
 
 The QueryFabric NixOS module creates and hardens the systemd service, loads
 credentials with systemd `LoadCredential`, and can open the configured HTTP
-port. The host operator must separately provide:
+port. The host operator must provide:
 
 - a PostgreSQL database and database role;
 - an S3-compatible service and pre-created bucket when `store.backend = "s3"`;
@@ -58,13 +56,13 @@ configure the service:
 }
 ```
 
-`publicBaseUrl` is used in citations and DOI landing URLs; it does not set up
-that domain. Keep the service bound to loopback when a reverse proxy on the
-same host provides the public endpoint.
+The service uses `publicBaseUrl` for citations and DOI landing URLs. It
+doesn't configure the domain. Keep the service bound to loopback if a reverse
+proxy on the same host provides the public endpoint.
 
-The referenced files must already exist on the host. Their formats are
-documented in [Self-hosting on NixOS](../deployment/self-hosting-nixos.md),
-along with the complete module option reference and the multi-instance form.
+The referenced files must already exist on the host. See
+[Self-hosting on NixOS](../deployment/self-hosting-nixos.md) for file formats,
+all module options, and the multi-instance form.
 
 Apply the host configuration:
 
@@ -93,13 +91,12 @@ $ curl --fail -X POST http://127.0.0.1:8780/query \
     -d '{"sql":"SELECT city, avg(pm25) FROM readings JOIN stations ON readings.station_id = stations.station_id GROUP BY city"}'
 ```
 
-The current route prefix is `/`, not `/api/v1`. `GET /catalog` describes the
-fixed query catalog and `GET /resources` lists the seeded resources. There is
-no route for registering arbitrary tables or inserting arbitrary records.
-Export, import, erasure, and DOI mutation routes require a host-issued PASETO
-bearer credential with the required role. See the
-[NixOS deployment reference](../deployment/self-hosting-nixos.md#what-you-get)
-for the complete route table.
+Routes use `/`, not `/api/v1`. `GET /catalog` describes the fixed query catalog;
+`GET /resources` lists the seeded resources. No route registers arbitrary
+tables or inserts arbitrary records. Export, import, erasure, and DOI
+mutation routes require a host-issued PASETO bearer credential with the
+required role. The complete route table is in the
+[NixOS deployment reference](../deployment/self-hosting-nixos.md#what-you-get).
 
 ## Troubleshooting
 
