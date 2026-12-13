@@ -38,6 +38,11 @@
 
 ### Changed
 
+- Consumers exchanging actor, peer or Kubernetes types with QueryFabric need
+  Piying 0.3.1 (`remote-bootstrap`), libp2p-identity 0.3, kube 4.2.1 and
+  k8s-openapi 0.28. The Kubernetes API target remains v1.34.
+- `queryfabric-paseto` enables only v4.local. Consumers using v4.public
+  through the `rusty_paseto` re-export must enable that feature directly.
 - **breaking:** `queryfabric-adapter-clickhouse`, `-changelog`, `-cli-toolbelt`, `-fetch`, `-store` (`s3`), `-test-rig` and `-web` (`ssr`) build reqwest with `rustls-no-provider` instead of `rustls`, so QueryFabric no longer forces aws-lc-rs and its C build on consumers (a consumer whose own reqwest enables `rustls` still gets it through feature unification). The process must install a rustls crypto provider (e.g. `rustls::crypto::ring::default_provider().install_default()`) before building a client, or reqwest panics; see Host Integration › TLS Crypto Provider. `queryfabric-test-rig` installs ring itself when no provider is set
 - `queryfabric-store` — `ObjectStore::s3` initializes OpenDAL's service registry and installs its reqwest transport directly, since `opendal::install_default` only installs the transport under the aws-lc `http-transport-reqwest` feature
 - The workspace `miette` dependency no longer enables `fancy`, so `queryfabric-ir` and other libraries stop pulling backtrace, textwrap, supports-* and terminal crates into services. `queryfabric-cli-toolbelt` enables it through its new default `fancy` feature
