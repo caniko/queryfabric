@@ -47,9 +47,8 @@ subsequent successful retry after rollback and staging cleanup.
 - No Docker/Podman image or `oci-image` flake output is published.
 - The structural accessibility check is automated. No manual WCAG review has
   been completed, so no conformance level is claimed.
-- `.cargo/audit.toml` records explicit upstream RustSec exceptions for
-  hickory/libp2p, quick-xml, and rmcp. These are neither silent waivers nor
-  resolved findings.
+- `.cargo/audit.toml` lists two RustSec exceptions for `quick-xml` and one
+  for `rmcp`. These exceptions document unresolved findings.
 - The project has one maintainer and claims no external operator,
   hosting-provider adoption, or Fediversity endorsement.
 
