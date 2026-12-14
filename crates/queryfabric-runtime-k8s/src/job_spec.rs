@@ -34,10 +34,22 @@ pub fn build_job(
     spec: &IsolatedJobSpec,
     config: &K8sDriverConfig,
 ) -> Result<Job, DriverError> {
+    build_job_with_credentials(name, spec, config, &[])
+}
+
+pub(crate) fn build_job_with_credentials(
+    name: &str,
+    spec: &IsolatedJobSpec,
+    config: &K8sDriverConfig,
+    object_store_credentials: &[EnvVar],
+) -> Result<Job, DriverError> {
     let storage = storage_artifacts(&spec.storage)?;
     let labels = labels_for_job(name, config);
     let mut env_vars = base_env(spec, config)?;
     env_vars.extend(storage.env);
+    if matches!(spec.storage, StorageAccessMode::ObjectStore { .. }) {
+        env_vars.extend_from_slice(object_store_credentials);
+    }
 
     let worker = Container {
         name: WORKER_CONTAINER.to_owned(),
@@ -185,9 +197,15 @@ fn labels_for_job(name: &str, config: &K8sDriverConfig) -> BTreeMap<String, Stri
 fn base_env(spec: &IsolatedJobSpec, config: &K8sDriverConfig) -> Result<Vec<EnvVar>, DriverError> {
     let query_json = serde_json::to_string(&spec.query)
         .map_err(|error| DriverError::Spawn(format!("serialize isolated query: {error}")))?;
-    Ok(vec![
+    let mut vars = vec![
         env("SYNDB_ISOLATED_QUERY_JSON", &query_json),
         env("SYNDB_FLIGHT_PORT", &config.flight_port.to_string()),
+    ];
+    // Other backends supply their own storage mode and do not use remote().
+    if !matches!(spec.storage, StorageAccessMode::ReplicatedReadOnly) {
+        return Ok(vars);
+    }
+    vars.extend([
         env("SYNDB_STORAGE_MODE", storage_mode(&spec.storage)),
         env(
             "SYNDB_REPLICATED_CLICKHOUSE_DATABASE",
@@ -214,10 +232,11 @@ fn base_env(spec: &IsolatedJobSpec, config: &K8sDriverConfig) -> Result<Vec<EnvV
             "SYNDB_REPLICATED_CLICKHOUSE_NATIVE_PORT",
             &config.replicated_clickhouse_native_port.to_string(),
         ),
-    ])
+    ]);
+    Ok(vars)
 }
 
-fn secret_env(name: &str, secret_name: &str, secret_key: &str) -> EnvVar {
+pub(crate) fn secret_env(name: &str, secret_name: &str, secret_key: &str) -> EnvVar {
     EnvVar {
         name: name.to_owned(),
         value_from: Some(EnvVarSource {
@@ -312,6 +331,41 @@ pub(crate) mod tests {
             replicated_clickhouse_host: "syndb-cluster.syndb.svc".to_owned(),
             replicated_clickhouse_native_port: 9000,
         }
+    }
+
+    #[test]
+    fn only_object_store_jobs_receive_the_configured_secret_keys() {
+        let driver = crate::K8sIsolatedDriver::new_for_tests(test_config())
+            .with_object_store_secret("reader", &[("AWS_ACCESS_KEY_ID", "access_key")]);
+        let spec = test_spec(StorageAccessMode::ObjectStore {
+            uri: "s3://example/input".into(),
+            format: queryfabric::ObjectStoreFormat::Parquet,
+        });
+        let job = driver.build_job("object", &spec).unwrap();
+        let pod = job.spec.unwrap().template.spec.unwrap();
+        let vars = pod.containers[0].env.as_ref().unwrap();
+        assert!(!vars.iter().any(|v| v.name.contains("CLICKHOUSE")));
+        assert_eq!(
+            vars.iter()
+                .filter(|v| v.name == "SYNDB_STORAGE_MODE")
+                .count(),
+            1
+        );
+        let refs: Vec<_> = vars.iter().filter(|v| v.value_from.is_some()).collect();
+        assert_eq!(
+            refs,
+            [&job_spec::secret_env(
+                "AWS_ACCESS_KEY_ID",
+                "reader",
+                "access_key"
+            )]
+        );
+
+        let replicated = test_spec(StorageAccessMode::ReplicatedReadOnly);
+        assert_eq!(
+            driver.build_job("replica", &replicated).unwrap(),
+            job_spec::build_job("replica", &replicated, &test_config()).unwrap()
+        );
     }
 
     #[test]

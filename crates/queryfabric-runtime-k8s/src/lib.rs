@@ -16,7 +16,7 @@ use std::task::{Context, Poll};
 use async_trait::async_trait;
 use futures::Stream;
 use k8s_openapi::api::batch::v1::Job;
-use k8s_openapi::api::core::v1::Toleration;
+use k8s_openapi::api::core::v1::{EnvVar, Toleration};
 use kube::api::PostParams;
 use kube::{Api, Client};
 use queryfabric::{
@@ -26,7 +26,7 @@ use tokio_util::sync::CancellationToken;
 
 use crate::cancel::{delete_job_background, spawn_cancel_delete_task, spawn_traced};
 use crate::error::{DriverResult, spawn_message};
-use crate::job_spec::{build_job, job_name_for_attempt, new_attempt_suffix};
+use crate::job_spec::{job_name_for_attempt, new_attempt_suffix};
 
 /// How many times `spawn` draws a fresh Job name when the create is refused
 /// with 409 `AlreadyExists`.
@@ -38,6 +38,7 @@ pub struct K8sIsolatedDriver {
     client: Option<Client>,
     namespace: String,
     config: K8sDriverConfig,
+    object_store_credentials: Vec<EnvVar>,
 }
 
 /// Configuration for the isolated Kubernetes execution driver.
@@ -84,6 +85,7 @@ impl K8sIsolatedDriver {
             client: Some(client),
             namespace: namespace.into(),
             config,
+            object_store_credentials: Vec::new(),
         }
     }
 
@@ -104,7 +106,28 @@ impl K8sIsolatedDriver {
             client: None,
             namespace: "syndb".to_owned(),
             config,
+            object_store_credentials: Vec::new(),
         }
+    }
+
+    /// Project selected keys from a deployment-owned Secret into object-store
+    /// Jobs. Each pair is (environment variable, Secret key). Neither names nor
+    /// values are derived from query input.
+    pub fn with_object_store_secret(mut self, name: &str, keys: &[(&str, &str)]) -> Self {
+        self.object_store_credentials = keys
+            .iter()
+            .map(|(var, key)| job_spec::secret_env(var, name, key))
+            .collect();
+        self
+    }
+
+    fn build_job(&self, name: &str, spec: &IsolatedJobSpec) -> DriverResult<Job> {
+        job_spec::build_job_with_credentials(
+            name,
+            spec,
+            &self.config,
+            &self.object_store_credentials,
+        )
     }
 
     /// Return the driver configuration.
@@ -142,7 +165,7 @@ impl IsolatedExecutionDriver for K8sIsolatedDriver {
         let mut created = None;
         for _ in 0..CREATE_ATTEMPTS {
             let job_name = job_name_for_attempt(&spec, &new_attempt_suffix());
-            let job = build_job(&job_name, &spec, &self.config)?;
+            let job = self.build_job(&job_name, &spec)?;
             match jobs.create(&PostParams::default(), &job).await {
                 Ok(_) => {
                     created = Some(job_name);
