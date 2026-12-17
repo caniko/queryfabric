@@ -10,6 +10,7 @@ use sqlparser::ast::Spanned;
 use sqlparser::ast::Statement;
 use sqlparser::dialect::GenericDialect;
 use sqlparser::parser::Parser;
+use sqlparser::tokenizer::{Token, Tokenizer};
 
 pub(crate) fn parse_sql_with_source_map(
     dialect_name: &str,
@@ -24,11 +25,41 @@ pub(crate) fn parse_sql_with_source_map(
         });
     }
 
-    let statements =
-        Parser::parse_sql(&GenericDialect {}, source_map.rewritten_sql()).map_err(|error| {
-            QueryFabricError::Parse {
-                message: error.to_string(),
+    let dialect = GenericDialect {};
+    let mut tokens = Tokenizer::new(&dialect, source_map.rewritten_sql())
+        .tokenize_with_location()
+        .map_err(|error| QueryFabricError::Parse {
+            message: error.to_string(),
+        })?;
+    // Number anonymous bindings in source order before metadata rewriting can
+    // consume a predicate. Supplied values aren't reserved placeholder slots.
+    if source_map.rewritten_sql().contains('?') {
+        let mut position = tokens
+            .iter()
+            .filter_map(|token| match &token.token {
+                Token::Placeholder(s) => s.strip_prefix('$')?.parse::<u32>().ok(),
+                _ => None,
+            })
+            .max()
+            .unwrap_or_default();
+        for token in &mut tokens {
+            if let Token::Placeholder(s) = &mut token.token
+                && s == "?"
+            {
+                position = position
+                    .checked_add(1)
+                    .ok_or_else(|| QueryFabricError::Parse {
+                        message: "positional parameter index overflow".into(),
+                    })?;
+                *s = format!("${position}");
             }
+        }
+    }
+    let statements = Parser::new(&dialect)
+        .with_tokens_with_locations(tokens)
+        .parse_statements()
+        .map_err(|error| QueryFabricError::Parse {
+            message: error.to_string(),
         })?;
     let statement = statements
         .into_iter()
