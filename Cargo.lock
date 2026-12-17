@@ -7216,6 +7216,7 @@ dependencies = [
  "queryfabric-adapter-clickhouse",
  "queryfabric-adapter-postgres",
  "queryfabric-catalog",
+ "queryfabric-clickhouse-sql",
  "queryfabric-dialect-sql",
  "queryfabric-dialect-syql",
  "queryfabric-ir",
@@ -7250,6 +7251,7 @@ dependencies = [
  "clickhouse",
  "futures",
  "queryfabric-catalog",
+ "queryfabric-clickhouse-sql",
  "queryfabric-dialect-sql",
  "queryfabric-ir",
  "queryfabric-runtime",
@@ -7315,6 +7317,17 @@ dependencies = [
  "tonic",
  "tracing",
  "tracing-subscriber",
+]
+
+[[package]]
+name = "queryfabric-clickhouse-sql"
+version = "0.2.0"
+dependencies = [
+ "arrow",
+ "queryfabric-catalog",
+ "queryfabric-dialect-sql",
+ "queryfabric-ir",
+ "queryfabric-runtime",
 ]
 
 [[package]]

@@ -40,9 +40,9 @@ pub use self::inspect::{
     ParsedQuerySummary, build_query_parameters, inspect_parameters, inspect_query,
     parameter_value_from_json,
 };
+#[cfg(feature = "clickhouse-driver")]
 pub use queryfabric_adapter_clickhouse::{
-    ClickHouseAdapter, ClickHouseConfig, ClickHouseError, DynamicClient,
-    clickhouse_arrow_safe_artifact_sql, clickhouse_arrow_safe_sql, downcast_view_types,
+    ClickHouseConfig, ClickHouseError, DynamicClient, downcast_view_types,
 };
 pub use queryfabric_adapter_postgres::PostgresAdapter;
 pub use queryfabric_catalog::{
@@ -54,6 +54,9 @@ pub use queryfabric_catalog::{
     QueryCostModel, QueryTimeoutClass, RelationKind, RelationSchema, RelationStatistics,
     ResultDeliveryDescriptor, ResultDeliveryFormat, ResultDeliveryMode, SqlArtifact,
     TypeCoercionRule, infer_result_schema, inspect_plan,
+};
+pub use queryfabric_clickhouse_sql::{
+    ClickHouseAdapter, clickhouse_arrow_safe_artifact_sql, clickhouse_arrow_safe_sql,
 };
 pub use queryfabric_dialect_sql::{GenericSqlDialect, parse_sql_query};
 pub use queryfabric_dialect_syql::{SyqlDialect, parse_syql};

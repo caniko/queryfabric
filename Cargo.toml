@@ -12,6 +12,7 @@ members = [
     "crates/queryfabric-leptos",
     "crates/queryfabric-dioxus",
     "crates/queryfabric-adapter-clickhouse",
+    "crates/queryfabric-clickhouse-sql",
     "crates/queryfabric-adapter-postgres",
     "crates/queryfabric-python",
     "crates/queryfabric-contract",
@@ -92,7 +93,7 @@ pythonize = "0.29"
 sea-orm = { version = "2.0.0-rc.41", default-features = false, features = ["macros", "with-json", "with-uuid"] }
 uuid = { version = "1", features = ["v7"] }
 
-queryfabric = { version = "0.2.0", path = "crates/queryfabric" }
+queryfabric = { version = "0.2.0", path = "crates/queryfabric", default-features = false }
 queryfabric-ir = { version = "0.2.0", path = "crates/queryfabric-ir" }
 queryfabric-catalog = { version = "0.2.0", path = "crates/queryfabric-catalog" }
 queryfabric-runtime = { version = "0.2.0", path = "crates/queryfabric-runtime" }
@@ -104,6 +105,7 @@ queryfabric-web = { version = "0.2.0", path = "crates/queryfabric-web" }
 queryfabric-leptos = { version = "0.2.0", path = "crates/queryfabric-leptos" }
 queryfabric-dioxus = { version = "0.2.0", path = "crates/queryfabric-dioxus" }
 queryfabric-adapter-clickhouse = { version = "0.2.0", path = "crates/queryfabric-adapter-clickhouse" }
+queryfabric-clickhouse-sql = { version = "0.2.0", path = "crates/queryfabric-clickhouse-sql" }
 queryfabric-adapter-postgres = { version = "0.2.0", path = "crates/queryfabric-adapter-postgres" }
 queryfabric-contract = { version = "0.2.0", path = "crates/queryfabric-contract" }
 queryfabric-paseto = { version = "0.2.0", path = "crates/queryfabric-paseto" }
