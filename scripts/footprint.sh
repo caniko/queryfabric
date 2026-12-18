@@ -18,6 +18,7 @@ mkdir -p "$pgsocket"
 demo_pid=""
 demo_port=""
 pg_port=""
+demo_auth_secret="${QFDEMO_AUTH_SECRET:-$(od -An -tx1 -N32 /dev/urandom | tr -d ' \n')}"
 
 cleanup() {
   local status=$?
@@ -112,6 +113,7 @@ start_demo() {
   env \
     QFDEMO_LISTEN_ADDR="127.0.0.1:$listen_port" \
     QFDEMO_DATABASE_URL="$db_url" \
+    QFDEMO_AUTH_SECRET="$demo_auth_secret" \
     QFDEMO_STORE_BACKEND=memory \
     "$binary" >/dev/null 2>"$tmp_root/demo.log" &
   demo_pid=$!
@@ -124,6 +126,11 @@ wait_for_healthz() {
   while :; do
     if curl --fail --silent --max-time 1 "http://127.0.0.1:$port/healthz" >/dev/null; then
       return 0
+    fi
+    if ! kill -0 "$demo_pid" 2>/dev/null; then
+      echo "demo exited before becoming healthy; last logs:" >&2
+      sed -n '1,200p' "$tmp_root/demo.log" >&2
+      return 1
     fi
     if (($(now_ms) > deadline_ms)); then
       echo "demo did not become healthy; last logs:" >&2
