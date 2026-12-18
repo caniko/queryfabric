@@ -2,7 +2,8 @@ use std::borrow::Cow;
 use std::sync::Arc;
 
 use arrow::datatypes::{
-    DataType as ArrowDataType, Field as ArrowField, Schema as ArrowSchema, TimeUnit,
+    DECIMAL128_MAX_PRECISION, DECIMAL256_MAX_PRECISION, DataType as ArrowDataType,
+    Field as ArrowField, Schema as ArrowSchema, TimeUnit,
 };
 use queryfabric_catalog::{SqlArtifact, unsupported};
 use queryfabric_ir::{DataType, Result, ResultField, ResultSchema};
@@ -74,9 +75,13 @@ pub fn clickhouse_arrow_safe_sql(sql: &str, result_schema: &ResultSchema) -> Str
     )
 }
 
-/// Convert a QueryFabric [`ResultSchema`] into the Arrow [`ArrowSchema`]
-/// emitted by ClickHouse Arrow-safe queries (`Uuid` and `Json` mapped to
-/// `Utf8`).
+/// Convert a QueryFabric [`ResultSchema`] into its logical UTF-8 Arrow
+/// [`ArrowSchema`] (`Utf8`, `Uuid`, and `Json` mapped to `Utf8`).
+///
+/// ClickHouse's default `FORMAT ArrowStream` emits `String` columns as Arrow
+/// `Binary` unless `output_format_arrow_string_as_string = 1` is enabled; use
+/// this schema when that setting is active, for synthesized empty-result Arrow
+/// schemas, or after normalizing returned string columns to `Utf8`.
 pub fn clickhouse_result_schema_to_arrow(result_schema: &ResultSchema) -> Result<ArrowSchema> {
     let fields = result_schema
         .fields()
@@ -86,9 +91,15 @@ pub fn clickhouse_result_schema_to_arrow(result_schema: &ResultSchema) -> Result
     Ok(ArrowSchema::new(fields))
 }
 
-/// Convert a single QueryFabric [`DataType`] into the Arrow [`ArrowDataType`]
-/// emitted by ClickHouse Arrow-safe queries (`Uuid` and `Json` mapped to
-/// `Utf8`).
+/// Convert a single QueryFabric [`DataType`] into its logical UTF-8 Arrow
+/// [`ArrowDataType`] (`Utf8`, `Uuid`, and `Json` mapped to `Utf8`).
+///
+/// Decimals map to `Decimal128` for precision `1..=38` and `Decimal256` for
+/// precision `39..=76`; out-of-range precision or scale is rejected.
+///
+/// As with [`clickhouse_result_schema_to_arrow`], `Utf8` matches ClickHouse
+/// `FORMAT ArrowStream` output when `output_format_arrow_string_as_string = 1`
+/// is enabled or after downstream `Binary -> Utf8` normalization.
 pub fn clickhouse_data_type_to_arrow(data_type: &DataType) -> Result<ArrowDataType> {
     Ok(match data_type {
         DataType::Boolean => ArrowDataType::Boolean,
@@ -97,7 +108,7 @@ pub fn clickhouse_data_type_to_arrow(data_type: &DataType) -> Result<ArrowDataTy
         DataType::Float64 => ArrowDataType::Float64,
         DataType::Utf8 | DataType::Uuid | DataType::Json => ArrowDataType::Utf8,
         DataType::Date => ArrowDataType::Date32,
-        DataType::Decimal { precision, scale } => ArrowDataType::Decimal128(*precision, *scale),
+        DataType::Decimal { precision, scale } => decimal_type_to_arrow(*precision, *scale)?,
         DataType::Timestamp { timezone } => {
             ArrowDataType::Timestamp(TimeUnit::Microsecond, timezone.clone().map(Into::into))
         }
@@ -134,6 +145,40 @@ fn result_field_to_arrow_field(field: &ResultField) -> Result<ArrowField> {
         clickhouse_data_type_to_arrow(&field.data_type)?,
         field.nullable,
     ))
+}
+fn decimal_type_to_arrow(precision: u8, scale: i8) -> Result<ArrowDataType> {
+    if precision == 0 || precision > DECIMAL256_MAX_PRECISION {
+        return Err(unsupported(
+            "arrow-schema",
+            format!(
+                "decimal precision {precision} is outside Arrow's supported range 1..={DECIMAL256_MAX_PRECISION}"
+            ),
+        ));
+    }
+    let max_scale = precision as i8;
+    if precision <= DECIMAL128_MAX_PRECISION {
+        let min_scale = -(DECIMAL128_MAX_PRECISION as i8);
+        if scale < min_scale || scale > max_scale {
+            return Err(unsupported(
+                "arrow-schema",
+                format!(
+                    "decimal scale {scale} is outside Decimal128({precision}) range {min_scale}..={max_scale}"
+                ),
+            ));
+        }
+        Ok(ArrowDataType::Decimal128(precision, scale))
+    } else {
+        let min_scale = -(DECIMAL256_MAX_PRECISION as i8);
+        if scale < min_scale || scale > max_scale {
+            return Err(unsupported(
+                "arrow-schema",
+                format!(
+                    "decimal scale {scale} is outside Decimal256({precision}) range {min_scale}..={max_scale}"
+                ),
+            ));
+        }
+        Ok(ArrowDataType::Decimal256(precision, scale))
+    }
 }
 
 fn result_field_needs_arrow_cast(field: &ResultField) -> bool {
@@ -237,5 +282,46 @@ mod tests {
 
         let unknown = ResultSchema::new(vec![ResultField::new("x", DataType::Unknown, true)]);
         assert!(clickhouse_result_schema_to_arrow(&unknown).is_err());
+    }
+
+    #[test]
+    fn result_schema_to_arrow_handles_decimal128_decimal256_and_invalid_decimals() {
+        assert_eq!(
+            clickhouse_data_type_to_arrow(&DataType::Decimal {
+                precision: 38,
+                scale: 6,
+            })
+            .unwrap(),
+            ArrowDataType::Decimal128(38, 6)
+        );
+        assert_eq!(
+            clickhouse_data_type_to_arrow(&DataType::Decimal {
+                precision: 50,
+                scale: 2,
+            })
+            .unwrap(),
+            ArrowDataType::Decimal256(50, 2)
+        );
+        assert!(
+            clickhouse_data_type_to_arrow(&DataType::Decimal {
+                precision: 0,
+                scale: 0,
+            })
+            .is_err()
+        );
+        assert!(
+            clickhouse_data_type_to_arrow(&DataType::Decimal {
+                precision: 77,
+                scale: 2,
+            })
+            .is_err()
+        );
+        assert!(
+            clickhouse_data_type_to_arrow(&DataType::Decimal {
+                precision: 10,
+                scale: 11,
+            })
+            .is_err()
+        );
     }
 }
