@@ -20,6 +20,7 @@ blake3 = { workspace = true }
 clickhouse = "0.15"
 futures = { workspace = true }
 queryfabric-catalog = { workspace = true }
+queryfabric-clickhouse-sql = { workspace = true }
 queryfabric-ir = { workspace = true }
 queryfabric-runtime = { workspace = true }
 reqwest = { version = "0.13", default-features = false, features = ["json", "stream", "rustls-no-provider"] }

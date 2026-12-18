@@ -1,0 +1,17 @@
+[package]
+name = "queryfabric-clickhouse-sql"
+description = "ClickHouse schema types, cost estimation and SQL emission without a client"
+version.workspace = true
+edition.workspace = true
+license.workspace = true
+repository.workspace = true
+rust-version.workspace = true
+
+[dependencies]
+arrow = { workspace = true }
+queryfabric-catalog = { workspace = true }
+queryfabric-ir = { workspace = true }
+
+[dev-dependencies]
+queryfabric-dialect-sql = { workspace = true }
+queryfabric-runtime = { workspace = true }

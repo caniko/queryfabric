@@ -385,6 +385,16 @@ mod tests {
     };
 
     #[test]
+    fn anonymous_parameters_keep_their_source_positions() {
+        let parsed = SyqlDialect
+            .parse("SELECT record_id FROM records WHERE label = '?' AND score > ? LIMIT ?")
+            .unwrap();
+        let values = build_query_parameters(Some(&[json!(12), json!(7)]), None).unwrap();
+        assert_eq!(inspect_parameters(&parsed).positional_count, 2);
+        assert_eq!(inspect_query(&parsed, Some(&values)).row_limit, Some(7));
+    }
+
+    #[test]
     fn collects_positional_and_named_placeholders() {
         let parsed = GenericSqlDialect
             .parse(

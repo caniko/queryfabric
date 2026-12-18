@@ -12,8 +12,13 @@ readme = "README.md"
 keywords = ["sql", "compiler", "analytics", "science", "clickhouse"]
 categories = ["database", "science"]
 
+[features]
+default = ["clickhouse-driver"]
+clickhouse-driver = ["dep:queryfabric-adapter-clickhouse"]
+
 [dependencies]
-queryfabric-adapter-clickhouse = { workspace = true }
+queryfabric-adapter-clickhouse = { workspace = true, optional = true }
+queryfabric-clickhouse-sql = { workspace = true }
 queryfabric-adapter-postgres = { workspace = true }
 queryfabric-catalog = { workspace = true }
 queryfabric-dialect-sql = { workspace = true }
