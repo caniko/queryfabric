@@ -57,6 +57,8 @@ pub use queryfabric_catalog::{
 };
 pub use queryfabric_clickhouse_sql::{
     ClickHouseAdapter, clickhouse_arrow_safe_artifact_sql, clickhouse_arrow_safe_sql,
+    clickhouse_data_type_to_arrow, clickhouse_result_schema_to_arrow, escape_clickhouse_string,
+    is_valid_clickhouse_identifier, quote_clickhouse_identifier,
 };
 pub use queryfabric_dialect_sql::{GenericSqlDialect, parse_sql_query};
 pub use queryfabric_dialect_syql::{SyqlDialect, parse_syql};

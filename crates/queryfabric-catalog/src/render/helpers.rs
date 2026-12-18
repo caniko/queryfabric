@@ -22,13 +22,21 @@ pub(super) fn ordered_parameters(
     ordered
 }
 
-pub(super) fn render_literal(value: &LiteralValue) -> String {
+pub(super) fn render_literal(backend: super::emit::SqlBackend, value: &LiteralValue) -> String {
     match value {
         LiteralValue::Null => "NULL".into(),
         LiteralValue::Boolean(value) => value.to_string().to_uppercase(),
         LiteralValue::Int64(value) => value.to_string(),
         LiteralValue::Float64(value) => value.clone(),
-        LiteralValue::Utf8(value) => format!("'{}'", value.replace('\'', "''")),
+        LiteralValue::Utf8(value) => match backend {
+            // ClickHouse's lexer treats `\` as an escape prefix inside `'...'`
+            // literals; double backslashes before doubling single quotes so
+            // trailing or embedded backslashes never escape the closing quote.
+            super::emit::SqlBackend::ClickHouse => {
+                format!("'{}'", value.replace('\\', "\\\\").replace('\'', "''"))
+            }
+            super::emit::SqlBackend::Postgres => format!("'{}'", value.replace('\'', "''")),
+        },
     }
 }
 
@@ -92,13 +100,15 @@ pub(super) fn render_identifier(backend: super::emit::SqlBackend, value: &str) -
     if simple {
         return Ok(value.to_owned());
     }
-    let quote = match backend {
-        super::emit::SqlBackend::ClickHouse | super::emit::SqlBackend::Postgres => '"',
+    let escaped = match backend {
+        // ClickHouse's lexer interprets `\` as an escape prefix inside `"..."`
+        // quoted identifiers as well as string literals.
+        super::emit::SqlBackend::ClickHouse => {
+            value.replace('\\', "\\\\").replace('"', "\"\"")
+        }
+        super::emit::SqlBackend::Postgres => value.replace('"', "\"\""),
     };
-    Ok(format!(
-        "{quote}{}{quote}",
-        value.replace(quote, &format!("{quote}{quote}"))
-    ))
+    Ok(format!("\"{escaped}\""))
 }
 
 pub(super) fn render_qualified_name(
@@ -261,9 +271,12 @@ impl DataTypeExt for DataType {
 
 #[cfg(test)]
 mod tests {
-    use super::{backend_type_name, render_function_ref, render_identifier, render_qualified_name};
+    use super::{
+        backend_type_name, render_function_ref, render_identifier, render_literal,
+        render_qualified_name,
+    };
     use crate::render::emit::SqlBackend;
-    use queryfabric_ir::{DataType, FunctionRef};
+    use queryfabric_ir::{DataType, FunctionRef, LiteralValue};
 
     #[test]
     fn identifiers_are_segmented_and_quote_injection_text() {
@@ -278,6 +291,30 @@ mod tests {
         assert_eq!(
             render_identifier(SqlBackend::Postgres, "column\"name").unwrap(),
             "\"column\"\"name\""
+        );
+    }
+
+    #[test]
+    fn clickhouse_escapes_backslashes_in_literals_and_quoted_identifiers() {
+        assert_eq!(
+            render_literal(SqlBackend::ClickHouse, &LiteralValue::Utf8("a\\'b\\".into())),
+            "'a\\\\''b\\\\'"
+        );
+        assert_eq!(
+            render_literal(SqlBackend::Postgres, &LiteralValue::Utf8("a\\'b\\".into())),
+            "'a\\''b\\'"
+        );
+        assert_eq!(
+            render_identifier(SqlBackend::ClickHouse, "col\\\"FROM neurons\\").unwrap(),
+            "\"col\\\\\"\"FROM neurons\\\\\""
+        );
+        assert_eq!(
+            render_identifier(SqlBackend::ClickHouse, "lit\\\\").unwrap(),
+            "\"lit\\\\\\\\\""
+        );
+        assert_eq!(
+            render_identifier(SqlBackend::Postgres, "col\\\"name\\").unwrap(),
+            "\"col\\\"\"name\\\""
         );
     }
 

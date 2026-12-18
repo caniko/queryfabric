@@ -334,7 +334,7 @@ impl<'a> SqlRenderer<'a> {
                 ),
                 None => render_identifier(self.backend, &column.name)?,
             }),
-            BoundExprKind::Literal(value) => Ok(render_literal(value)),
+            BoundExprKind::Literal(value) => Ok(render_literal(self.backend, value)),
             BoundExprKind::Parameter(reference) => self.render_parameter(reference),
             BoundExprKind::Unary { op, expr } => Ok(format!(
                 "{}{}",
