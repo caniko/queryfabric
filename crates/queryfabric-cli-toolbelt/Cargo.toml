@@ -18,7 +18,6 @@ dirs = "6"
 futures = { workspace = true, optional = true }
 parquet = { version = "59", default-features = false, features = ["arrow"], optional = true }
 miette = { workspace = true }
-polars = { version = "0.53", default-features = false, features = ["parquet", "lazy", "ipc"], optional = true }
 reqwest = { version = "0.13", default-features = false, features = [
   "json",
   "stream",
@@ -41,7 +40,6 @@ default = ["fancy"]
 # Libraries and services can opt out with `default-features = false`.
 fancy = ["miette/fancy"]
 flight = ["dep:arrow", "dep:arrow-flight", "dep:futures", "dep:parquet", "dep:tokio", "dep:tonic"]
-polars = ["dep:polars"]
 
 [package.metadata.cargo-udeps.ignore]
 normal = ["thiserror"]

@@ -47,8 +47,9 @@ subsequent successful retry after rollback and staging cleanup.
 - No Docker/Podman image or `oci-image` flake output is published.
 - The structural accessibility check is automated. No manual WCAG review has
   been completed, so no conformance level is claimed.
-- `.cargo/audit.toml` lists two RustSec exceptions for `quick-xml` and one
-  for `rmcp`. These exceptions document unresolved findings.
+- `.cargo/audit.toml` lists one RustSec exception (`RUSTSEC-2026-0462`) for
+  `rmcp` 1.8.0's unused Streamable HTTP client features while downstream
+  consumers remain on `rmcp` 1.x.
 - The project has one maintainer and claims no external operator,
   hosting-provider adoption, or Fediversity endorsement.
 
