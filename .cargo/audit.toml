@@ -2,12 +2,29 @@
 enabled = false
 
 [advisories]
-# Keep the Polars/object_store exceptions until their upstream pins move.
 ignore = [
-  "RUSTSEC-2026-0194",
-  "RUSTSEC-2026-0195",
-  # rmcp 1.8: the advisory is in the Streamable HTTP clients; this
-  # workspace enables only rmcp's `server` and `transport-io` features.
-  # Remove on the rmcp >= 3.9 migration.
+  # RUSTSEC-2026-0462 (GHSA-c9f9-cp8h-jcj5): unbounded response body buffering
+  # in rmcp's Streamable HTTP clients (`transport-streamable-http-client-reqwest`
+  # and `transport-streamable-http-client-unix-socket`).
+  #
+  # Transitive dependency path:
+  #   queryfabric-cmd-runner 0.2.0 -> rmcp 1.8.0 (features: `server`, `transport-io`)
+  #
+  # Upstream evidence:
+  #   Fixed in rmcp >= 3.9.0 (latest 3.13.0 as of 2026-12-18; commit
+  #   https://github.com/modelcontextprotocol/rust-sdk/commit/3e0156c1eaf1573a1b878e2a8998d2fa2d0b1439).
+  #   No 1.x backport has been published. Upgrading queryfabric-cmd-runner from
+  #   rmcp 1.x to 3.x is a SemVer-breaking public API change because
+  #   `queryfabric_cmd_runner::mcp::format_result` returns `rmcp::model::CallToolResult`
+  #   directly to downstream SynDB callers still pinned on `rmcp = "1"`.
+  #
+  # Exposure assessment:
+  #   Not exploitable / unreachable in this workspace. `queryfabric-cmd-runner`
+  #   enables only `server` and `transport-io` (never any HTTP client feature)
+  #   and only constructs `rmcp::model::CallToolResult` values; the vulnerable
+  #   Streamable HTTP client code is neither compiled nor invoked.
+  #
+  # Last reviewed: 2026-12-18. Revisit and remove when downstream consumers
+  # migrate to rmcp >= 3.9.
   "RUSTSEC-2026-0462",
 ]

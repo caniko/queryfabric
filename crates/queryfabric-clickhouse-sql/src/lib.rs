@@ -14,7 +14,11 @@ use rewrite::rewrite_query_for_clickhouse;
 pub mod arrow;
 pub mod types;
 
-pub use arrow::{clickhouse_arrow_safe_artifact_sql, clickhouse_arrow_safe_sql};
+pub use arrow::{
+    clickhouse_arrow_safe_artifact_sql, clickhouse_arrow_safe_sql, clickhouse_data_type_to_arrow,
+    clickhouse_result_schema_to_arrow, escape_clickhouse_string, is_valid_clickhouse_identifier,
+    quote_clickhouse_identifier,
+};
 pub use types::{ChType, SimpleColumnType};
 
 #[derive(Debug, Default, Clone, Copy)]
@@ -504,5 +508,37 @@ mod tests {
             "{}",
             sql.text
         );
+    }
+
+    #[test]
+    fn emit_escapes_backslashes_in_aliases_and_utf8_literals() {
+        let catalog = catalog();
+        let bound = bind(
+            "SELECT dataset_id AS \"col\\\"\"FROM records\\\", 'a\\''b\\' AS \"lit\\\\\" FROM records",
+        );
+        let artifact = ClickHouseAdapter.emit(&bound, &catalog).expect("emit");
+        let EmitArtifact::Sql(sql) = artifact else {
+            panic!("expected SQL artifact");
+        };
+        assert!(
+            sql.text.contains("'a\\\\''b\\\\'"),
+            "expected backslash-safe ClickHouse string literal, got: {}",
+            sql.text
+        );
+        assert!(
+            sql.text.contains("AS \"col\\\\\"\"FROM records\\\\\""),
+            "expected backslash-safe ClickHouse alias, got: {}",
+            sql.text
+        );
+        assert!(
+            sql.text.contains("AS \"lit\\\\\\\\\""),
+            "expected doubled-backslash alias to remain escaped, got: {}",
+            sql.text
+        );
+        assert_eq!(
+            sql.result_schema.fields()[0].name,
+            "col\\\"FROM records\\"
+        );
+        assert_eq!(sql.result_schema.fields()[1].name, "lit\\\\");
     }
 }
